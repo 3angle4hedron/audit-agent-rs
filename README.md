@@ -20,6 +20,14 @@
 
 ---
 
+## What this part is
+
+**What:** Rust audit CLI that scans one or many repos in parallel and prints a score card: build, docs, license, Rust-only logic, secrets, git and CI hygiene, and stack contracts including hub health and systemd units.
+**Why:** Catches the things cargo test does not prove before a repo or the stack ships.
+**Interfaces:** CLI `audit-agent scan PATH... [--report FILE]`, `audit-agent repo PATH`, `audit-agent stack [--json]`, `audit-agent taste PATH [--llm]`; plugins agent skill audit-agent
+**Health:** `audit-agent --version && audit-agent stack`
+**Depends on:** none · **Used by:** hermes-powerkit, CI · self-description: `stack-part.json`
+
 ## About
 
 A repo can pass `cargo test` and still be unfit to publish. The README is missing a

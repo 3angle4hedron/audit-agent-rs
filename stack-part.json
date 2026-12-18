@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "name": "audit-agent-rs",
+  "tagline": "Cargo gates prove it builds. audit-agent checks everything else.",
+  "what_it_is": "Rust audit CLI that scans one or many repos in parallel and prints a score card: build, docs, license, Rust-only logic, secrets, git and CI hygiene, and stack contracts including hub health and systemd units.",
+  "why_it_exists": "Catches the things cargo test does not prove before a repo or the stack ships.",
+  "who_uses_it": [
+    "repo owners and CI",
+    "stack maintainers checking hubs, binaries and units"
+  ],
+  "inputs": [
+    "repo paths",
+    "installed stack binaries and hub endpoints on 8788, 8790 and 37905"
+  ],
+  "outputs": [
+    "PASS/FAIL category cards with file:line findings and one-line fixes",
+    "markdown report",
+    "non-zero exit when a category fails"
+  ],
+  "interfaces": {
+    "cli": [
+      "audit-agent scan PATH... [--report FILE]",
+      "audit-agent repo PATH",
+      "audit-agent stack [--json]",
+      "audit-agent taste PATH [--llm]"
+    ],
+    "http": [],
+    "plugins": [
+      "agent skill audit-agent"
+    ]
+  },
+  "health_check": "audit-agent --version && audit-agent stack",
+  "install": "./install.sh",
+  "depends_on": [],
+  "used_by": [
+    "hermes-powerkit",
+    "CI"
+  ],
+  "license": "MIT",
+  "repo": "https://github.com/hunterlaidlawwork/audit-agent-rs"
+}
