@@ -380,14 +380,17 @@ pub fn parse_tests(out: &str) -> TestCounts {
 }
 
 /// First rustfmt diff location and the number of diff hunks.
+/// Handles both header styles:
+///   `Diff in /path/src/lib.rs at line 3:`  and  `Diff in /path/src/lib.rs:46:`
 pub fn parse_fmt(out: &str) -> (Option<String>, Option<u32>, usize) {
-    let re = Regex::new(r"Diff in (.+?) at line (\d+)").expect("fmt regex");
+    let re = Regex::new(r"Diff in ([^\n]+?)(?::(\d+)| at line (\d+)):").expect("fmt regex");
     let mut hunks = 0usize;
     let mut first: Option<(String, Option<u32>)> = None;
     for c in re.captures_iter(out) {
         hunks += 1;
         if first.is_none() {
-            first = Some((c[1].trim().to_string(), c[2].parse().ok()));
+            let line = c.get(2).or_else(|| c.get(3)).and_then(|m| m.as_str().parse().ok());
+            first = Some((c[1].trim().to_string(), line));
         }
     }
     match first {
@@ -647,6 +650,11 @@ mod tests {
         let (file, line, hunks) = parse_fmt(out);
         assert_eq!(file.as_deref(), Some("/tmp/src/main.rs"));
         assert_eq!(line, Some(3));
+        assert_eq!(hunks, 2);
+        let alt = "Diff in /tmp/src/lib.rs:46:\n body\nDiff in /tmp/src/other.rs:7:\n x\n";
+        let (file, line, hunks) = parse_fmt(alt);
+        assert_eq!(file.as_deref(), Some("/tmp/src/lib.rs"));
+        assert_eq!(line, Some(46));
         assert_eq!(hunks, 2);
     }
 
