@@ -342,7 +342,7 @@ fn fake_bin(dir: &Path, name: &str, line: &str) {
     #[cfg(not(windows))]
     {
         let p = dir.join(name);
-        fs::write(&p, format!("#!/bin/sh\necho \"$0 {line}\"\nexit 0\n")).unwrap();
+        fs::write(&p, format!("#!/bin/sh\necho \"{line}\"\nexit 0\n")).unwrap();
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
     }
