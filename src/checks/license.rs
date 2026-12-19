@@ -10,6 +10,23 @@ const NAME: &str = "license";
 
 const LICENSE_NAMES: &[&str] = &["LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING"];
 
+/// Sibling files that hold the full MIT text when `LICENSE` is a dual-licence pointer.
+const MIT_SIBLING_NAMES: &[&str] = &["LICENSE-MIT", "LICENSE-MIT.md", "LICENSE-MIT.txt"];
+
+fn has_mit_text(text: &str) -> bool {
+    let low = text.to_ascii_lowercase();
+    low.contains("mit license") && low.contains("permission is hereby granted")
+}
+
+fn mit_text_present(root: &Path, license_text: &str) -> bool {
+    if has_mit_text(license_text) {
+        return true;
+    }
+    MIT_SIBLING_NAMES
+        .iter()
+        .any(|n| root.join(n).is_file() && read_text(&root.join(n)).map(|t| has_mit_text(&t)).unwrap_or(false))
+}
+
 fn check_license(root: &Path, findings: &mut Vec<Finding>) {
     let found = LICENSE_NAMES.iter().map(|n| root.join(n)).find(|p| p.is_file());
     let Some(p) = found else {
@@ -27,7 +44,7 @@ fn check_license(root: &Path, findings: &mut Vec<Finding>) {
     let relp = rel(&p, root);
     let text = read_text(&p).unwrap_or_default();
     let low = text.to_ascii_lowercase();
-    let is_mit = low.contains("mit license") && low.contains("permission is hereby granted");
+    let is_mit = mit_text_present(root, &text);
     let copyleft = low.contains("gnu affero") || low.contains("agpl") || low.contains("gnu general public");
     if copyleft {
         findings.push(
@@ -266,6 +283,17 @@ mod tests {
         let mut f = Vec::new();
         check_license(&d, &mut f);
         assert!(f.is_empty(), "{f:?}");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn dual_licence_pointer_passes() {
+        let d = tmpdir("dual");
+        fs::write(d.join("LICENSE"), "dual-licensed under MIT OR Apache-2.0; see LICENSE-MIT\n").unwrap();
+        fs::write(d.join("LICENSE-MIT"), "MIT License\n\nPermission is hereby granted, free of charge\n").unwrap();
+        let mut f = Vec::new();
+        check_license(&d, &mut f);
+        assert!(f.iter().all(|x| x.code != "LIC.UNKNOWN"), "{f:?}");
         let _ = fs::remove_dir_all(&d);
     }
 

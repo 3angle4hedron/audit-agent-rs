@@ -17,7 +17,7 @@ trap 'rm -rf "$work"' EXIT
 # ---------------------------------------------------------------- clean fixture
 good="$work/good-repo"
 mkdir -p "$good/src" "$good/docs/img"
-cp "$root/LICENSE" "$good/LICENSE"
+cp "$root/LICENSE" "$root/LICENSE-MIT" "$good/"
 dd if=/dev/zero of="$good/docs/img/hero.png" bs=600 count=1 2>/dev/null
 cat > "$good/Cargo.toml" <<'EOF'
 [package]
