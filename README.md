@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/hero.svg" width="1200" alt="audit-agent-rs — audit CLI: build, docs, licence, secrets, git/CI, taste">
+
 <pre>
  ▄▀█ █░█ █▀▄ █ ▀█▀   ▄▀█ █▀▀ █▀▀ █▄░█ ▀█▀
  █▀█ █▄█ █▄█ █ ░█░   █▀█ █▄█ ██▄ █░▀█ ░█░
