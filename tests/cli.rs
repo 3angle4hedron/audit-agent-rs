@@ -332,11 +332,17 @@ fn taste_llm_off_skips_honestly() {
 // ---------------------------------------------------------------------------
 // stack contract test with fake binaries + mock HTTP servers
 
-fn fake_bin(dir: &Path, name: &str, body: &str) {
-    let p = dir.join(name);
-    fs::write(&p, format!("#!/bin/sh\n{body}\n")).unwrap();
-    #[cfg(unix)]
+fn fake_bin(dir: &Path, name: &str, line: &str) {
+    #[cfg(windows)]
     {
+        // Windows finds executables via PATHEXT; a .cmd shim behaves like the POSIX script.
+        let p = dir.join(format!("{name}.cmd"));
+        fs::write(&p, format!("@echo off\r\necho {line}\r\nexit /b 0\r\n")).unwrap();
+    }
+    #[cfg(not(windows))]
+    {
+        let p = dir.join(name);
+        fs::write(&p, format!("#!/bin/sh\necho \"$0 {line}\"\nexit 0\n")).unwrap();
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
     }
@@ -373,13 +379,17 @@ fn stack_passes_with_fake_binaries_and_mock_endpoints() {
     fs::create_dir_all(&bins).unwrap();
     for name in ["hermes-powerkit", "littlebit", "lobby", "lobby-hub", "free-council", "hermes-tui", "research-worker"]
     {
-        fake_bin(&bins, name, "echo \"$0 fake 0.1.0\"\nexit 0");
+        fake_bin(&bins, name, "fake 0.1.0");
     }
-    fake_bin(&bins, "systemctl", "echo active\nexit 0");
+    fake_bin(&bins, "systemctl", "active");
     let pk = mock_http("ok", false);
     let lobby = mock_http("{\"ok\":true}", false);
     let fc = mock_http("<html>today</html>", true);
-    let path_env = format!("{}:{}", bins.display(), std::env::var("PATH").unwrap_or_default());
+    let mut path_dirs = vec![bins.clone()];
+    if let Some(existing) = std::env::var_os("PATH") {
+        path_dirs.extend(std::env::split_paths(&existing));
+    }
+    let path_env = std::env::join_paths(path_dirs).unwrap().to_string_lossy().into_owned();
     let out = run(
         &["stack", "--json"],
         &[("PATH", &path_env), ("AUDIT_POWERKIT_HUB", &pk), ("AUDIT_LOBBY_HUB", &lobby), ("AUDIT_FREE_COUNCIL", &fc)],

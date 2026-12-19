@@ -178,18 +178,42 @@ pub fn is_executable(p: &Path) -> bool {
 
 /// Locate an executable on PATH.
 pub fn which(name: &str) -> Option<PathBuf> {
-    if name.contains('/') {
+    if name.contains('/') || name.contains('\\') {
         let p = PathBuf::from(name);
         return if is_executable(&p) { Some(p) } else { None };
     }
     let path = std::env::var_os("PATH")?;
+    let exts: Vec<String> = path_extensions();
     for dir in std::env::split_paths(&path) {
         let p = dir.join(name);
         if is_executable(&p) {
             return Some(p);
         }
+        for ext in &exts {
+            let p = dir.join(format!("{name}{ext}"));
+            if is_executable(&p) {
+                return Some(p);
+            }
+        }
     }
     None
+}
+
+/// Windows resolves executables through PATHEXT (`.EXE`, `.CMD`, ...); elsewhere the
+/// bare name is the only candidate.
+fn path_extensions() -> Vec<String> {
+    #[cfg(windows)]
+    {
+        let raw = std::env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string());
+        raw.split(';')
+            .map(|e| e.trim().to_ascii_lowercase())
+            .filter(|e| !e.is_empty())
+            .collect()
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
 }
 
 /// Files under `root`, skipping `skip` directory names, sorted, never following symlinks.
@@ -382,6 +406,7 @@ mod tests {
         assert_eq!(strip_ansi(s), "error: bad");
     }
 
+    #[cfg(unix)]
     #[test]
     fn run_timeout_captures_and_times_out() {
         let out = run_timeout("sh", &["-c", "echo hi"], None, &[], Duration::from_secs(5)).unwrap();
