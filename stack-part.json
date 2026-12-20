@@ -33,7 +33,7 @@
   "install": "./install.sh",
   "depends_on": [],
   "used_by": [
-    "hermes-powerkit",
+    "lobotomy-powerkit",
     "CI"
   ],
   "license": "MIT OR Apache-2.0",

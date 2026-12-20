@@ -19,7 +19,7 @@ main.rs (clap) ──► engine.rs ──► checks/{build,nonrust,secrets,licen
 | `src/model.rs` | `Severity`, `Status`, `Finding`, `CategoryReport`, `RepoReport`, `Counts`, `Config`; scoring lives in `RepoReport::finalize` |
 | `src/util.rs` | `run_timeout` (process + hard timeout + temp-file capture), `walk`, `read_text`, `rel`, `line_of`, `strip_code_fences`, `strip_markdown_code`, `which`, `expand_tilde` |
 | `src/checks/build.rs` | cargo roots discovery, the five gates, cargo output parsers, static Rust scan |
-| `src/checks/nonrust.rs` | script inventory, glue allowlist, Hermes UI shim exception |
+| `src/checks/nonrust.rs` | script inventory, glue allowlist, Lobotomy Labs UI shim exception |
 | `src/checks/secrets.rs` | tracked-file scan, key/bearer/path/handle/persona rules |
 | `src/checks/license.rs` | LICENSE text, README stack/credits, relative markdown link resolution |
 | `src/checks/git.rs` | worktree, push state, `.gitignore`, tracked secret paths, `gh run list` |

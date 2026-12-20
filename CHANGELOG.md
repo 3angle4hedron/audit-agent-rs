@@ -10,7 +10,7 @@ First release.
   `build --release --locked` gates with timeouts and parsed output; static scan for
   stubbed `todo!()`/`unimplemented!()`, `unreachable!()`, command interpolation smells,
   panic-path counts and `unsafe` counts.
-- Category `nonrust`: script inventory, glue allowlist, Hermes UI shim exception.
+- Category `nonrust`: script inventory, glue allowlist, Lobotomy Labs UI shim exception.
 - Category `secrets`: provider keys, bearer tokens, personal home paths, personal handle
   outside repo URLs, private persona/roleplay text; tracked files preferred.
 - Category `license`: MIT LICENSE check, copyleft markers, README Stack/Credits, relative

@@ -1,4 +1,4 @@
-//! Category `nonrust`: non-Rust logic files. Thin install/demo glue and the Hermes
+//! Category `nonrust`: non-Rust logic files. Thin install/demo glue and the Lobotomy Labs
 //! plugin/dashboard shims are allowed; everything else with logic is suspect.
 
 use crate::model::*;
@@ -12,7 +12,7 @@ const NAME: &str = "nonrust";
 const EXTS: &[&str] =
     &["py", "pyw", "js", "mjs", "cjs", "ts", "tsx", "go", "rb", "sh", "bash", "zsh", "ps1", "pl", "php", "lua"];
 
-/// Files that are UI shims embedded by the Hermes plugin system (iframe only).
+/// Files that are UI shims embedded by the Lobotomy Labs plugin system (iframe only).
 fn is_ui_shim(relf: &str) -> bool {
     let l = relf.to_ascii_lowercase();
     l.contains("hermes/") && (l.ends_with("plugin.js") || l.ends_with("/plugin.mjs") || l.ends_with("dist/index.js"))
@@ -57,7 +57,7 @@ pub fn run(root: &Path, cfg: &Config) -> CategoryReport {
                         "NONRUST.UI_SHIM",
                         Severity::Minor,
                         format!("UI shim {relf} is {lines} lines (a thin shim is expected to stay <= 60)"),
-                        "keep the Hermes plugin/dashboard shim thin; move logic into the Rust hub",
+                        "keep the Lobotomy Labs plugin/dashboard shim thin; move logic into the Rust hub",
                     )
                     .at(relf.clone(), None),
                 );
@@ -67,7 +67,7 @@ pub fn run(root: &Path, cfg: &Config) -> CategoryReport {
                         "NONRUST.UI_SHIM",
                         Severity::Info,
                         format!("UI shim exception: {relf} ({lines} lines, thin)"),
-                        "no action: thin Hermes UI shim",
+                        "no action: thin Lobotomy Labs UI shim",
                     )
                     .at(relf.clone(), None),
                 );

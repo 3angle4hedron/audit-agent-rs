@@ -28,7 +28,7 @@
 **Why:** Catches the things cargo test does not prove before a repo or the stack ships.
 **Interfaces:** CLI `audit-agent scan PATH... [--report FILE]`, `audit-agent repo PATH`, `audit-agent stack [--json]`, `audit-agent taste PATH [--llm]`; plugins agent skill audit-agent
 **Health:** `audit-agent --version && audit-agent stack`
-**Depends on:** none · **Used by:** hermes-powerkit, CI · self-description: `stack-part.json`
+**Depends on:** none · **Used by:** lobotomy-powerkit, CI · self-description: `stack-part.json`
 
 
 <!-- STACK:AUTO:START stack -->
@@ -41,12 +41,12 @@ Everything is Rust: one binary per job, egui for GUIs, no Python/Node runtimes i
 
 | Part | Role |
 |---|---|
-| [hermes-powerkit](https://github.com/Lobotomy-Labs/hermes-powerkit) | setup and control plane |
-| [littlebit-hermes-rs](https://github.com/Lobotomy-Labs/littlebit-hermes-rs) | local skill runtime and tiny models |
+| [lobotomy-powerkit](https://github.com/Lobotomy-Labs/lobotomy-powerkit) | setup and control plane |
+| [littlebit-lobotomy-rs](https://github.com/Lobotomy-Labs/littlebit-lobotomy-rs) | local skill runtime and tiny models |
 | [lobby-multiplayer-rs](https://github.com/Lobotomy-Labs/lobby-multiplayer-rs) | multi-agent build board and group council |
 | [free-council-rs](https://github.com/Lobotomy-Labs/free-council-rs) | free LLM tracker, key page and councils |
 | [lobby-hub-rs](https://github.com/Lobotomy-Labs/lobby-hub-rs) | group-question HTTP hub |
-| [hermes-tui-rs](https://github.com/Lobotomy-Labs/hermes-tui-rs) | terminal front-end |
+| [lobotomy-tui-rs](https://github.com/Lobotomy-Labs/lobotomy-tui-rs) | terminal front-end |
 | [researcher-loop-rs](https://github.com/Lobotomy-Labs/researcher-loop-rs) | free research worker feeding LittleBit |
 | [audit-agent-rs](https://github.com/Lobotomy-Labs/audit-agent-rs) | repo and stack audit CLI |
 | [powerkit-android](https://github.com/Lobotomy-Labs/powerkit-android) | one-click hub and Android app |
@@ -61,11 +61,11 @@ Everything is Rust: one binary per job, egui for GUIs, no Python/Node runtimes i
 | secure-tree-rs | repo inventory, git-bundle backup, restore proof, encrypted single-repo snapshot and GitHub hardening CLI + skill |
 | ciphersphere-rs | encrypted messaging core: identities, sealed envelopes, encrypted group state, local blind relay |
 | ballast-rs | investor toolkit: measured strategies, portfolio sizing and drift, bootstrap projections, risk quiz, live quotes |
-| jarvis-vr-rs | voice assistant core, VR client protocol hub and installable WebXR app for Hermes |
+| jarvis-vr-rs | voice assistant core, VR client protocol hub and installable WebXR app for Lobotomy Labs |
 | demiurge-rs | Demiurge studio core (Rust): requests, kinds, measured gate, pricing, catalogue, storefront serve/export, egui floor window |
 | announce-rs | release announcer for X and LinkedIn |
 | oldpy-rs | parity smoke test |
-| hermes-port-rs | port a machine's prior AI setup into Hermes — scan, plan, safe apply, Rust rebuild plans |
+| lobotomy-port-rs | port a machine's prior AI setup into Lobotomy Labs — scan, plan, safe apply, Rust rebuild plans |
 | [artbridge-rs](https://github.com/Lobotomy-Labs/artbridge-rs) | bridge and control client for 19 installed design apps |
 | [token-spend-rs](https://github.com/Lobotomy-Labs/token-spend-rs) | token cost and spend analysis |
 | [errfix-rs](https://github.com/Lobotomy-Labs/errfix-rs) | report errors and fix them |
@@ -73,8 +73,8 @@ Everything is Rust: one binary per job, egui for GUIs, no Python/Node runtimes i
 | [lane-router-rs](https://github.com/Lobotomy-Labs/lane-router-rs) | lane router: work category -> model chain, reasoning effort, fallback and picker |
 | [dag-run-rs](https://github.com/Lobotomy-Labs/dag-run-rs) | DAG node runs: goal -> graph of nodes, parallel ready nodes, write-scope isolation, repair and verify |
 | [skill-router-rs](https://github.com/Lobotomy-Labs/skill-router-rs) | skill router: index the shared skill library and route a task to the expert skills that fit |
-| [hermes-parity-rs](https://github.com/Lobotomy-Labs/hermes-parity-rs) | parity agent group: capability snapshot, parity matrix across every Hermes version, per-version builder agents, check/build/release, timer |
-| [hermes-backup-rs](https://github.com/Lobotomy-Labs/hermes-backup-rs) | profile backup, verify and restore |
+| [lobotomy-parity-rs](https://github.com/Lobotomy-Labs/lobotomy-parity-rs) | parity agent group: capability snapshot, parity matrix across every Hermes version, per-version builder agents, check/build/release, timer |
+| [lobotomy-backup-rs](https://github.com/Lobotomy-Labs/lobotomy-backup-rs) | profile backup, verify and restore |
 | [skill-review-rs](https://github.com/Lobotomy-Labs/skill-review-rs) | skill revision review, approve, rollback, protect |
 | [gateway-trust-rs](https://github.com/Lobotomy-Labs/gateway-trust-rs) | gateway TLS pinning and credential hygiene audit |
 | [context-meter-rs](https://github.com/Lobotomy-Labs/context-meter-rs) | chat context usage estimate and compaction planner |
@@ -205,16 +205,16 @@ list; terminal output shows every finding too.
 
 ## Get the whole stack
 
-Rust tools that build on each other and on Hermes Agent:
+Rust tools that build on each other and on Lobotomy Labs Agent:
 
 | Repo | What it does |
 |---|---|
-| `hermes-powerkit` | Setup, orchestration, hub on :8788, egui app, token switch |
-| `littlebit-hermes-rs` | Local tiny models: packs, distillation, multi-seat runtime |
+| `lobotomy-powerkit` | Setup, orchestration, hub on :8788, egui app, token switch |
+| `littlebit-lobotomy-rs` | Local tiny models: packs, distillation, multi-seat runtime |
 | `lobby-multiplayer-rs` | Multi-agent task board and lobby group ask |
 | `free-council-rs` | Free LLM tracker, phone key page on :37905, councils |
 | `lobby-hub-rs` | In-app group hub on :8790 |
-| `hermes-tui-rs` | Terminal front-end for the Lobotomy stack |
+| `lobotomy-tui-rs` | Terminal front-end for the Lobotomy stack |
 | `researcher-loop-rs` | Free research cron that feeds findings into LittleBit |
 | `audit-agent-rs` | This repo: build gates, quality and stack audit for the stack |
 
@@ -259,7 +259,7 @@ Thank you to everyone whose work this part stands on.
 **Upstream and inspiration**
 
 - **Rust, Cargo, clippy and rustfmt** — the Rust Project Developers and contributors (rust-lang.org); everything here is Rust.
-- [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) — the Hermes Agent gateway, CLI, protocol and docs this part plugs into; thank you to Nous Research and every Hermes contributor.
+- [NousResearch/lobotomy-agent](https://github.com/NousResearch/lobotomy-agent) — the Lobotomy Labs Agent gateway, CLI, protocol and docs this part plugs into; thank you to the community.
 - [noname-tools/noname](https://github.com/noname-tools/noname) — the Lobotomy stack's README presentation is inspired by it; not affiliated, and no code was copied.
 - [Lobotomy-Labs/lobotomy-stack](https://github.com/Lobotomy-Labs/lobotomy-stack) — the umbrella manifest, install order and stack contract this part lives in; thank you, Hunter.
 
@@ -279,7 +279,7 @@ README presentation (ASCII header, badges, hero screenshot, section order) is in
 by [@noname-tools/noname](https://github.com/noname-tools/noname). Built as part of the
 Hermes Powerkit stack.
 
-**AI-assisted:** Anthropic Claude via the Claude Code CLI (`claude -p`), OpenAI Codex CLI (`codex exec`), and DeepSeek (`deepseek/deepseek-v4.1-flash-1214` via OpenRouter) for delegated parts — run under the Hermes Agent profile and Hermes Powerkit tooling. Thank you to Anthropic, OpenAI, DeepSeek and Nous Research.
+**AI-assisted:** Uses AI tools for delegated parts — run under the Lobotomy Labs Agent profile and Hermes Powerkit tooling.
 
 People and roles: [CONTRIBUTORS.md](CONTRIBUTORS.md).
 

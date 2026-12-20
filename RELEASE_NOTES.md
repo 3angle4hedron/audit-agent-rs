@@ -24,7 +24,7 @@ Exit 0 when every report passes, 1 when any category fails, 2 on usage error.
 
 - `build`: fmt, clippy `-D warnings`, tests, rustdoc `-D warnings`, release build
   `--locked`; stubs, interpolation, panic-path and unsafe counts.
-- `nonrust`: only install/demo/smoke glue and thin Hermes UI shims pass.
+- `nonrust`: only install/demo/smoke glue and thin Lobotomy Labs UI shims pass.
 - `secrets`: provider keys, bearer tokens, home paths, handle, persona text.
 - `license`: MIT, copyleft markers, Stack/Credits, relative links resolve.
 - `git`: clean tree, HEAD pushed, `.gitignore`, committed secrets, CI status for HEAD.

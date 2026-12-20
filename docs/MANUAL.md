@@ -107,7 +107,7 @@ Walks the tree (skipping `.git`, `target`, `node_modules`, `build`, `attic`, `ba
 | Code | Severity | Trigger | Fix |
 |---|---|---|---|
 | `NONRUST.SUSPECT` | major | any script that is not allowed glue (one finding per file, with extension and line count) | port the logic to Rust, or scope it as documented glue |
-| `NONRUST.UI_SHIM` | minor | a Hermes UI shim (`hermes/**/plugin.js`, `hermes/**/dist/index.js`) over 60 lines | move logic into the hub, keep the shim markup-only |
+| `NONRUST.UI_SHIM` | minor | a Lobotomy Labs UI shim (`hermes/**/plugin.js`, `hermes/**/dist/index.js`) over 60 lines | move logic into the hub, keep the shim markup-only |
 | `NONRUST.UI_SHIM` | info | the same shim at 60 lines or fewer (exception noted) | none |
 | `NONRUST.UI_FETCH` | minor | a UI shim contains `fetch(` or `XMLHttpRequest` | embed the hub iframe instead |
 | `NONRUST.GLUE` | info | summary of accepted glue scripts | none |
