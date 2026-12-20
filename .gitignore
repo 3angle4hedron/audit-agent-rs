@@ -1,4 +1,6 @@
 /target
+/rattle/build
+/rattle/twin/target
 /attic
 /backups
 *.tmp

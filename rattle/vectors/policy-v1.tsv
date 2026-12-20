@@ -1,0 +1,81 @@
+# audit-agent Rattle policy vectors: request<TAB>exit<TAB>response; \t and \n escaped
+POL1\tpenalty\tblocker\n	0	20\n
+POL1\tpenalty\tmajor\n	0	8\n
+POL1\tpenalty\tminor\n	0	2\n
+POL1\tpenalty\tinfo\n	0	0\n
+POL1\tpenalty\tMAJOR\n	0	ERR bad_severity\n
+POL1\tpenalty\n	0	ERR bad_arity\n
+POL1\tpenalty\tmajor\textra\n	0	ERR bad_arity\n
+POL1\tfails\tblocker\t0\n	0	1\n
+POL1\tfails\tblocker\t1\n	0	1\n
+POL1\tfails\tmajor\t0\n	0	1\n
+POL1\tfails\tmajor\t1\n	0	0\n
+POL1\tfails\tminor\t0\n	0	0\n
+POL1\tfails\tminor\t1\n	0	0\n
+POL1\tfails\tinfo\t0\n	0	0\n
+POL1\tfails\tinfo\t1\n	0	0\n
+POL1\tfails\tmajor\t2\n	0	ERR bad_flag\n
+POL1\tfails\tnope\t0\n	0	ERR bad_severity\n
+POL1\tfails\tmajor\n	0	ERR bad_arity\n
+POL1\tfrom_llm\t\n	0	info\n
+POL1\tfrom_llm\tblocker\n	0	major\n
+POL1\tfrom_llm\t  CRITICAL \n	0	major\n
+POL1\tfrom_llm\thigh\n	0	major\n
+POL1\tfrom_llm\tmajor\n	0	major\n
+POL1\tfrom_llm\tminor\n	0	minor\n
+POL1\tfrom_llm\tlow\n	0	minor\n
+POL1\tfrom_llm\twarning\n	0	minor\n
+POL1\tfrom_llm\twarn\n	0	minor\n
+POL1\tfrom_llm\tmedium\n	0	minor\n
+POL1\tfrom_llm\tinfo\n	0	info\n
+POL1\tfrom_llm\tweird\n	0	info\n
+POL1\tfrom_llm\tBlocker\n	0	major\n
+POL1\tfrom_llm\tMAJOR\n	0	major\n
+POL1\tfrom_llm\t  minor  \n	0	minor\n
+POL1\tfrom_llm\tWARN\n	0	minor\n
+POL1\tfrom_llm\n	0	ERR bad_arity\n
+POL1\tcategory\t0\tall good\t\n	0	pass\tall good\n
+POL1\tcategory\t0\tall good\tinfo,info\n	0	pass\tall good\n
+POL1\tcategory\t0\t\tinfo\n	0	pass\t\n
+POL1\tcategory\t0\tall good\tminor\n	0	pass\t1 finding(s): 0 blocker, 0 major, 1 minor, 0 info\n
+POL1\tcategory\t0\tall good\tmajor\n	0	fail\t1 finding(s): 0 blocker, 1 major, 0 minor, 0 info\n
+POL1\tcategory\t1\tall good\tmajor\n	0	pass\t1 finding(s): 0 blocker, 1 major, 0 minor, 0 info\n
+POL1\tcategory\t1\tall good\tmajor,info\n	0	pass\t2 finding(s): 0 blocker, 1 major, 0 minor, 1 info\n
+POL1\tcategory\t0\tall good\tblocker,major,minor,info\n	0	fail\t4 finding(s): 1 blocker, 1 major, 1 minor, 1 info\n
+POL1\tcategory\t0\tall good\tmajor, blocker ,minor\n	0	fail\t3 finding(s): 1 blocker, 1 major, 1 minor, 0 info\n
+POL1\tcategory\t0\tall good\tMAJOR\n	0	ERR bad_severity\n
+POL1\tcategory\t0\tall good\tmajor,\n	0	ERR bad_severity\n
+POL1\tcategory\t2\tall good\tmajor\n	0	ERR bad_flag\n
+POL1\tcategory\t0\tall good\n	0	ERR bad_arity\n
+POL1\tfinalize\t\n	0	100\t1\t0\t0\t0\t0\n
+POL1\tfinalize\tpass:\n	0	100\t1\t0\t0\t0\t0\n
+POL1\tfinalize\tpass:major\n	0	92\t1\t0\t1\t0\t0\n
+POL1\tfinalize\tfail:major\n	0	92\t0\t0\t1\t0\t0\n
+POL1\tfinalize\tskip:info\n	0	100\t1\t0\t0\t0\t1\n
+POL1\tfinalize\tpass:blocker,major;fail:minor,info\n	0	70\t0\t1\t1\t1\t1\n
+POL1\tfinalize\tpass:blocker,blocker,blocker,blocker,blocker,major\n	0	0\t1\t5\t1\t0\t0\n
+POL1\tfinalize\tpass:blocker;pass:blocker;pass:blocker;pass:blocker;pass:blocker;pass:blocker\n	0	0\t1\t6\t0\t0\t0\n
+POL1\tfinalize\tpass:major,info;pass:\n	0	92\t1\t0\t1\t0\t1\n
+POL1\tfinalize\tbad:major\n	0	ERR bad_status\n
+POL1\tfinalize\tpass\n	0	ERR bad_cat\n
+POL1\tfinalize\tpass:;pass:\n	0	100\t1\t0\t0\t0\t0\n
+POL1\tfinalize\tpass:major;\n	0	ERR bad_cat\n
+POL1\tfinalize\tpass:zzz\n	0	ERR bad_severity\n
+POL1\tcode\tbuild\n	0	BLD\n
+POL1\tcode\tnonrust\n	0	NRS\n
+POL1\tcode\tsecrets\n	0	SEC\n
+POL1\tcode\tlicense\n	0	LIC\n
+POL1\tcode\tgit\n	0	GIT\n
+POL1\tcode\tdocs\n	0	DOC\n
+POL1\tcode\ttaste\n	0	TST\n
+POL1\tcode\tstack\n	0	STK\n
+POL1\tcode\tnope\n	0	???\n
+POL1\tcode\t\n	0	???\n
+POL1\tnope\n	0	ERR bad_command\n
+POL1\n	0	ERR bad_command\n
+POL1\tpenalty\tblocker\textra\n	0	ERR bad_arity\n
+X\n	0	ERR bad_header\n
+\n	0	ERR bad_header\n
+POL1\tpenalty\tblocker	0	ERR bad_line\n
+POL1\tpenalty\tblocker\n\n	0	ERR trailing_data\n
+POL1\tcode\tcafé\n	0	ERR non_ascii\n

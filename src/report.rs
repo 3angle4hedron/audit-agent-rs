@@ -6,17 +6,7 @@ use serde_json::json;
 
 /// Three-letter code for a category, used in the summary table.
 pub fn category_code(name: &str) -> &'static str {
-    match name {
-        "build" => "BLD",
-        "nonrust" => "NRS",
-        "secrets" => "SEC",
-        "license" => "LIC",
-        "git" => "GIT",
-        "docs" => "DOC",
-        "taste" => "TST",
-        "stack" => "STK",
-        _ => "???",
-    }
+    crate::policy::category_code(name)
 }
 
 const TABLE_CODES: &[&str] = &["BLD", "NRS", "SEC", "LIC", "GIT", "DOC", "TST", "STK"];

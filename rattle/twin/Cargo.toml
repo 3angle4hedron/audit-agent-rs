@@ -1,0 +1,12 @@
+[package]
+name = "audit-policy-twin"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+license = "MIT OR Apache-2.0"
+description = "Pure-Rust differential oracle for the audit-agent Rattle scoring core"
+publish = false
+
+[[bin]]
+name = "audit-policy-twin"
+path = "src/main.rs"

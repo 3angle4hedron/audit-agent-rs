@@ -1,5 +1,6 @@
 //! Shared data model: severities, findings, category cards, repo report cards.
 
+use crate::policy;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -24,32 +25,34 @@ impl Severity {
         }
     }
 
+    /// The twin's view of this severity; the decision lives in `policy`.
+    fn twin(self) -> policy::Sev {
+        match self {
+            Severity::Blocker => policy::Sev::Blocker,
+            Severity::Major => policy::Sev::Major,
+            Severity::Minor => policy::Sev::Minor,
+            Severity::Info => policy::Sev::Info,
+        }
+    }
+
     /// Points removed from the 100-point repo score.
     pub fn penalty(self) -> i32 {
-        match self {
-            Severity::Blocker => 20,
-            Severity::Major => 8,
-            Severity::Minor => 2,
-            Severity::Info => 0,
-        }
+        self.twin().penalty()
     }
 
     /// Does this severity fail its category? `major_warn` downgrades majors to warnings.
     pub fn fails(self, major_warn: bool) -> bool {
-        match self {
-            Severity::Blocker => true,
-            Severity::Major => !major_warn,
-            Severity::Minor | Severity::Info => false,
-        }
+        self.twin().fails(major_warn)
     }
 
     /// Map an LLM-provided severity string onto the model. Never returns Blocker:
     /// the optional taste review is advisory.
     pub fn from_llm(s: &str) -> Severity {
-        match s.trim().to_ascii_lowercase().as_str() {
-            "blocker" | "critical" | "high" | "major" => Severity::Major,
-            "minor" | "low" | "warning" | "warn" | "medium" => Severity::Minor,
-            _ => Severity::Info,
+        match policy::Sev::from_llm(s) {
+            policy::Sev::Blocker => Severity::Blocker,
+            policy::Sev::Major => Severity::Major,
+            policy::Sev::Minor => Severity::Minor,
+            policy::Sev::Info => Severity::Info,
         }
     }
 }
@@ -192,22 +195,10 @@ impl CategoryReport {
                 .then_with(|| a.line.cmp(&b.line))
                 .then_with(|| a.code.cmp(&b.code))
         });
-        let counts = Counts::tally(&findings);
-        let failing = findings.iter().any(|f| f.severity.fails(major_warn));
-        let status = if failing { Status::Fail } else { Status::Pass };
-        let summary = if findings.iter().all(|f| f.severity == Severity::Info) {
-            ok_summary.to_string()
-        } else {
-            format!(
-                "{} finding(s): {} blocker, {} major, {} minor, {} info",
-                findings.len(),
-                counts.blocker,
-                counts.major,
-                counts.minor,
-                counts.info
-            )
-        };
-        CategoryReport { name: name.to_string(), status, summary, findings }
+        let sevs: Vec<policy::Sev> = findings.iter().map(|f| f.severity.twin()).collect();
+        let decided = policy::category(major_warn, ok_summary, &sevs);
+        let status = if decided.status == "fail" { Status::Fail } else { Status::Pass };
+        CategoryReport { name: name.to_string(), status, summary: decided.summary, findings }
     }
 }
 
@@ -226,22 +217,19 @@ pub struct RepoReport {
 
 impl RepoReport {
     pub fn finalize(&mut self, _major_warn: bool) {
-        let mut counts = Counts::default();
-        let mut penalty = 0i32;
-        for cat in &self.categories {
-            for f in &cat.findings {
-                match f.severity {
-                    Severity::Blocker => counts.blocker += 1,
-                    Severity::Major => counts.major += 1,
-                    Severity::Minor => counts.minor += 1,
-                    Severity::Info => counts.info += 1,
-                }
-                penalty += f.severity.penalty();
-            }
-        }
-        self.counts = counts;
-        self.score = (100 - penalty).clamp(0, 100) as u32;
-        self.passed = !self.categories.iter().any(|c| c.status == Status::Fail);
+        let cats: Vec<policy::Cat> = self
+            .categories
+            .iter()
+            .map(|cat| policy::Cat {
+                failed: cat.status == Status::Fail,
+                sevs: cat.findings.iter().map(|f| f.severity.twin()).collect(),
+            })
+            .collect();
+        let decided = policy::finalize(&cats);
+        self.counts =
+            Counts { blocker: decided.blocker, major: decided.major, minor: decided.minor, info: decided.info };
+        self.score = decided.score;
+        self.passed = decided.passed;
     }
 
     pub fn finding_count(&self) -> usize {

@@ -1,0 +1,455 @@
+// Rattle build of the audit-agent scoring and verdict decisions. Same `POL1`
+// wire format and the same answers as the pure-Rust twin in
+// ../twin/src/policy.rs: both must answer every row of ../vectors/policy-v1.tsv
+// identically and agree on the differential sweep.
+// Rust dialect built with `rattle build --unproved`, so no proof is checked and
+// no functional-correctness theorem is claimed.
+//
+// The pure slice: severity penalty, severity failure under `major_warn`, the
+// LLM-severity mapping (never Blocker), a category's status and summary from
+// its finding severities, a repo's score / passed / counts from its categories,
+// and the three-letter category code. Finding sort, file walking, cargo gates,
+// network calls, receipts and rendering stay in Rust.
+
+#![dialect(Rust)]
+
+use std::io::{self, Read, Write};
+use std::process::ExitCode;
+
+const MAX_INPUT: usize = 1 << 20;
+
+// ---------------------------------------------------------------- text helpers
+
+fn is_ascii_ws(c: u8) -> bool {
+    c == 9 || c == 10 || c == 11 || c == 12 || c == 13 || c == 32
+}
+
+fn ascii_trim(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut start = 0usize;
+    let mut end = b.len();
+    while start < end && is_ascii_ws(b[start]) {
+        start += 1;
+    }
+    while end > start && is_ascii_ws(b[end - 1]) {
+        end -= 1;
+    }
+    let mut out = String::new();
+    let mut i = start;
+    while i < end {
+        out.push(b[i] as char);
+        i += 1;
+    }
+    out
+}
+
+fn ascii_lower(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        if c >= 'A' && c <= 'Z' {
+            out.push(((c as u32) + 32) as u8 as char);
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn split_tabs(s: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    for c in s.chars() {
+        if c == '\t' {
+            out.push(cur);
+            cur = String::new();
+        } else {
+            cur.push(c);
+        }
+    }
+    out.push(cur);
+    out
+}
+
+// ---------------------------------------------------------------- severity
+
+#[derive(Clone, Copy, PartialEq)]
+enum Sev {
+    Blocker,
+    Major,
+    Minor,
+    Info,
+}
+
+fn sev_from_str(s: &str) -> Option<Sev> {
+    match s {
+        "blocker" => Some(Sev::Blocker),
+        "major" => Some(Sev::Major),
+        "minor" => Some(Sev::Minor),
+        "info" => Some(Sev::Info),
+        _ => None,
+    }
+}
+
+fn sev_as_str(s: Sev) -> &'static str {
+    match s {
+        Sev::Blocker => "blocker",
+        Sev::Major => "major",
+        Sev::Minor => "minor",
+        Sev::Info => "info",
+    }
+}
+
+fn penalty(s: Sev) -> i32 {
+    match s {
+        Sev::Blocker => 20,
+        Sev::Major => 8,
+        Sev::Minor => 2,
+        Sev::Info => 0,
+    }
+}
+
+fn fails(s: Sev, major_warn: bool) -> bool {
+    match s {
+        Sev::Blocker => true,
+        Sev::Major => !major_warn,
+        Sev::Minor => false,
+        Sev::Info => false,
+    }
+}
+
+fn from_llm(text: &str) -> Sev {
+    let low = ascii_lower(ascii_trim(text).as_str());
+    match low.as_str() {
+        "blocker" => Sev::Major,
+        "critical" => Sev::Major,
+        "high" => Sev::Major,
+        "major" => Sev::Major,
+        "minor" => Sev::Minor,
+        "low" => Sev::Minor,
+        "warning" => Sev::Minor,
+        "warn" => Sev::Minor,
+        "medium" => Sev::Minor,
+        _ => Sev::Info,
+    }
+}
+
+fn parse_sevs(s: &str) -> Result<Vec<Sev>, &'static str> {
+    let mut out: Vec<Sev> = Vec::new();
+    if s.len() == 0 {
+        return Ok(out);
+    }
+    let mut cur = String::new();
+    for c in s.chars() {
+        if c == ',' {
+            let t = ascii_trim(cur.as_str());
+            match sev_from_str(t.as_str()) {
+                Some(v) => out.push(v),
+                None => return Err("bad_severity"),
+            }
+            cur = String::new();
+        } else {
+            cur.push(c);
+        }
+    }
+    let t = ascii_trim(cur.as_str());
+    match sev_from_str(t.as_str()) {
+        Some(v) => out.push(v),
+        None => return Err("bad_severity"),
+    }
+    Ok(out)
+}
+
+// ---------------------------------------------------------------- category
+
+struct CatOut {
+    status: &'static str,
+    summary: String,
+}
+
+fn category(major_warn: bool, ok_summary: &str, sevs: &Vec<Sev>) -> CatOut {
+    let mut blocker = 0usize;
+    let mut major = 0usize;
+    let mut minor = 0usize;
+    let mut info = 0usize;
+    let mut any_fail = false;
+    let mut all_info = true;
+    for s in sevs {
+        match s {
+            Sev::Blocker => blocker += 1,
+            Sev::Major => major += 1,
+            Sev::Minor => minor += 1,
+            Sev::Info => info += 1,
+        }
+        if fails(*s, major_warn) {
+            any_fail = true;
+        }
+        if *s != Sev::Info {
+            all_info = false;
+        }
+    }
+    let status = if any_fail { "fail" } else { "pass" };
+    let summary = if all_info {
+        String::from(ok_summary)
+    } else {
+        format!(
+            "{} finding(s): {} blocker, {} major, {} minor, {} info",
+            sevs.len(),
+            blocker,
+            major,
+            minor,
+            info
+        )
+    };
+    CatOut { status, summary }
+}
+
+// ---------------------------------------------------------------- repo verdict
+
+struct Cat {
+    failed: bool,
+    sevs: Vec<Sev>,
+}
+
+struct RepoOut {
+    score: u32,
+    passed: bool,
+    blocker: usize,
+    major: usize,
+    minor: usize,
+    info: usize,
+}
+
+fn finalize(cats: &Vec<Cat>) -> RepoOut {
+    let mut blocker = 0usize;
+    let mut major = 0usize;
+    let mut minor = 0usize;
+    let mut info = 0usize;
+    let mut penalty_sum = 0i32;
+    let mut any_failed = false;
+    for cat in cats {
+        if cat.failed {
+            any_failed = true;
+        }
+        for s in &cat.sevs {
+            match s {
+                Sev::Blocker => blocker += 1,
+                Sev::Major => major += 1,
+                Sev::Minor => minor += 1,
+                Sev::Info => info += 1,
+            }
+            penalty_sum += penalty(*s);
+        }
+    }
+    let raw = 100 - penalty_sum;
+    let score = if raw < 0 {
+        0
+    } else if raw > 100 {
+        100
+    } else {
+        raw as u32
+    };
+    RepoOut { score, passed: !any_failed, blocker, major, minor, info }
+}
+
+fn parse_cat(s: &str) -> Result<Cat, &'static str> {
+    let b = s.as_bytes();
+    let mut i = 0usize;
+    while i < b.len() && b[i] != b':' {
+        i += 1;
+    }
+    if i >= b.len() {
+        return Err("bad_cat");
+    }
+    let mut st = String::new();
+    let mut j = 0usize;
+    while j < i {
+        st.push(b[j] as char);
+        j += 1;
+    }
+    let failed = match st.as_str() {
+        "pass" => false,
+        "fail" => true,
+        "skip" => false,
+        _ => return Err("bad_status"),
+    };
+    let mut rest = String::new();
+    let mut k = i + 1;
+    while k < b.len() {
+        rest.push(b[k] as char);
+        k += 1;
+    }
+    let sevs = parse_sevs(rest.as_str())?;
+    Ok(Cat { failed, sevs })
+}
+
+fn parse_cats(s: &str) -> Result<Vec<Cat>, &'static str> {
+    let mut out: Vec<Cat> = Vec::new();
+    if s.len() == 0 {
+        return Ok(out);
+    }
+    let mut cur = String::new();
+    for c in s.chars() {
+        if c == ';' {
+            out.push(parse_cat(cur.as_str())?);
+            cur = String::new();
+        } else {
+            cur.push(c);
+        }
+    }
+    out.push(parse_cat(cur.as_str())?);
+    Ok(out)
+}
+
+fn category_code(name: &str) -> &'static str {
+    match name {
+        "build" => "BLD",
+        "nonrust" => "NRS",
+        "secrets" => "SEC",
+        "license" => "LIC",
+        "git" => "GIT",
+        "docs" => "DOC",
+        "taste" => "TST",
+        "stack" => "STK",
+        _ => "???",
+    }
+}
+
+// ---------------------------------------------------------------- wire
+
+fn parse_flag(s: &str) -> Result<bool, &'static str> {
+    match s {
+        "0" => Ok(false),
+        "1" => Ok(true),
+        _ => Err("bad_flag"),
+    }
+}
+
+fn handle(line: &str) -> String {
+    let fields = split_tabs(line);
+    if fields.len() == 0 || fields[0].as_str() != "POL1" {
+        return String::from("ERR bad_header\n");
+    }
+    if fields.len() < 2 {
+        return String::from("ERR bad_command\n");
+    }
+    let cmd = fields[1].as_str();
+    if cmd == "penalty" {
+        if fields.len() != 3 {
+            return String::from("ERR bad_arity\n");
+        }
+        return match sev_from_str(fields[2].as_str()) {
+            Some(v) => format!("{}\n", penalty(v)),
+            None => String::from("ERR bad_severity\n"),
+        };
+    }
+    if cmd == "fails" {
+        if fields.len() != 4 {
+            return String::from("ERR bad_arity\n");
+        }
+        let sev = match sev_from_str(fields[2].as_str()) {
+            Some(v) => v,
+            None => return String::from("ERR bad_severity\n"),
+        };
+        return match parse_flag(fields[3].as_str()) {
+            Ok(w) => format!("{}\n", if fails(sev, w) { 1 } else { 0 }),
+            Err(e) => format!("ERR {}\n", e),
+        };
+    }
+    if cmd == "from_llm" {
+        if fields.len() != 3 {
+            return String::from("ERR bad_arity\n");
+        }
+        return format!("{}\n", sev_as_str(from_llm(fields[2].as_str())));
+    }
+    if cmd == "category" {
+        if fields.len() != 5 {
+            return String::from("ERR bad_arity\n");
+        }
+        let w = match parse_flag(fields[2].as_str()) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}\n", e),
+        };
+        let sevs = match parse_sevs(fields[4].as_str()) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}\n", e),
+        };
+        let out = category(w, fields[3].as_str(), &sevs);
+        return format!("{}\t{}\n", out.status, out.summary);
+    }
+    if cmd == "finalize" {
+        if fields.len() != 3 {
+            return String::from("ERR bad_arity\n");
+        }
+        let cats = match parse_cats(fields[2].as_str()) {
+            Ok(v) => v,
+            Err(e) => return format!("ERR {}\n", e),
+        };
+        let out = finalize(&cats);
+        return format!(
+            "{}\t{}\t{}\t{}\t{}\t{}\n",
+            out.score,
+            if out.passed { 1 } else { 0 },
+            out.blocker,
+            out.major,
+            out.minor,
+            out.info
+        );
+    }
+    if cmd == "code" {
+        if fields.len() != 3 {
+            return String::from("ERR bad_arity\n");
+        }
+        return format!("{}\n", category_code(fields[2].as_str()));
+    }
+    String::from("ERR bad_command\n")
+}
+
+fn respond_bytes(buf: &Vec<u8>) -> String {
+    if buf.len() > MAX_INPUT {
+        return String::from("ERR too_large\n");
+    }
+    let mut non_ascii = false;
+    let mut i = 0usize;
+    while i < buf.len() {
+        if buf[i] >= 128 {
+            non_ascii = true;
+        }
+        i += 1;
+    }
+    if non_ascii {
+        return String::from("ERR non_ascii\n");
+    }
+    let mut s = String::new();
+    let mut j = 0usize;
+    while j < buf.len() {
+        s.push(buf[j] as char);
+        j += 1;
+    }
+    match s.strip_suffix('\n') {
+        None => String::from("ERR bad_line\n"),
+        Some(body) => {
+            let mut has_nl = false;
+            for c in body.bytes() {
+                if c == 10 {
+                    has_nl = true;
+                }
+            }
+            if has_nl {
+                return String::from("ERR trailing_data\n");
+            }
+            handle(body)
+        }
+    }
+}
+
+// ---------------------------------------------------------------- entry
+
+fn main() -> io::Result<ExitCode> {
+    let mut buf: Vec<u8> = Vec::new();
+    io::stdin().take((MAX_INPUT + 1) as u64).read_to_end(&mut buf)?;
+    let response = respond_bytes(&buf);
+    let mut out = io::stdout();
+    out.write_all(response.as_bytes())?;
+    out.flush()?;
+    Ok(ExitCode::SUCCESS)
+}

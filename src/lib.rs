@@ -7,6 +7,9 @@
 pub mod checks;
 pub mod engine;
 pub mod model;
+// The pure decision twin shared with the Rattle core in `rattle/`.
+#[path = "../rattle/twin/src/policy.rs"]
+pub mod policy;
 pub mod report;
 pub mod stack;
 pub mod taste;
